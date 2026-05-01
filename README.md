@@ -18,24 +18,75 @@
 
 ---
 
-## 🏗 Architecture
+## 🏗 High-Level Architecture
 
-```mermaid
-graph TD
-    Client["Client (React 18 + Tailwind)"]
-    API["API Server (Express.js)"]
-    DB[("MongoDB (Prisma ORM)")]
-    Cloud["Cloudinary (Image Storage)"]
-    AI["Google Generative AI"]
-    Cron["Cron Jobs (Node-Cron)"]
+### Data Flow Architecture
 
-    Client -->|"HTTP/REST"| API
-    API -->|"Query/Mutation"| DB
-    API -->|"Upload Images"| Cloud
-    API -->|"Chat/Prompts"| AI
-    Cron -->|"Bid Expiry, Notifications"| DB
-    API -->|"Serve"| Client
 ```
+┌─────────────────────────────────────────────────────────────┐
+│                    PRESENTATION LAYER                       │
+│  React 18 SPA (Farmer/Buyer/Admin Dashboards)               │
+│  - Role-Based UI Rendering                                  │
+│  - Real-Time State Management (Auth & UI Store)             │
+└────────────────────┬────────────────────────────────────────┘
+                     │ HTTP/REST API
+                     ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    API GATEWAY LAYER                         │
+│              Express.js Server (Port 5000)                   │
+│  - JWT Authentication & Authorization                       │
+│  - Request Validation & Error Handling                       │
+│  - CORS & Security Middleware                                │
+│  - Rate Limiting & Request Throttling                        │
+└────────┬──────────┬──────────┬──────────┬──────────┬─────────┘
+         │          │          │          │          │
+    ┌────▼──┐  ┌───▼──┐  ┌──▼────┐  ┌──▼────┐  ┌───▼────┐
+    │ Auth  │  │ User │  │ Crop  │  │Bidding│  │ Chat   │
+    │Module │  │Module│  │Module │  │Module │  │Module  │
+    └───────┘  └──────┘  └───────┘  └───────┘  └────────┘
+    
+    ┌────────┐  ┌────────┐  ┌──────────┐  ┌─────────┐
+    │   AI   │  │ Market │  │  Agro    │  │ Upload  │
+    │ Module │  │ Module │  │  Module  │  │ Module  │
+    └────────┘  └────────┘  └──────────┘  └─────────┘
+         │          │          │          │          │
+         └────┬─────┴──────────┴──────────┴──────┬───┘
+              │
+         ┌────▼────────────────────────────────────┐
+         │      BUSINESS LOGIC & SERVICES          │
+         │  - Crop Listing & Search                │
+         │  - Bidding Auction Logic                │
+         │  - Payment & Purchase Workflow          │
+         │  - KYC Verification Process             │
+         │  - Notification System                  │
+         │  - Admin Operations                     │
+         └────┬───────────────────────────────────┘
+              │
+    ┌─────────┼─────────┬──────────┬───────────┐
+    │         │         │          │           │
+    ▼         ▼         ▼          ▼           ▼
+┌───────┐ ┌──────────┐ ┌───────┐ ┌─────────┐ ┌──────┐
+│MongoDB│ │Cloudinary│ │Google │ │Node-Cron│ │Other │
+│  ORM  │ │   CDN    │ │  AI   │ │  Cron   │ │ APIs │
+│Prisma │ │ (Images) │ │(Gemini)│ │(Bid     │ │ Gov  │
+│       │ │(Docs)    │ │       │ │Expiry)  │ │ APIs │
+└───────┘ └──────────┘ └───────┘ └─────────┘ └──────┘
+  DATA     FILE/CDN     AI SERVICE   SCHEDULER  EXTERNAL
+  LAYER     STORAGE     INTEGRATION  TASKS      SERVICES
+```
+
+### System Components
+
+| Component | Technology | Purpose |
+| :--- | :--- | :--- |
+| **Frontend** | React 18 | User interfaces for Farmer/Buyer/Admin roles |
+| **API Gateway** | Express.js | RESTful API endpoints, middleware, routing |
+| **Business Logic** | Node.js Modules | Core platform features (auth, bidding, chat, etc.) |
+| **Database** | MongoDB + Prisma | Data persistence and ORM |
+| **File Storage** | Cloudinary | Image & document hosting |
+| **AI Services** | Google Gemini | Agricultural Q&A, market insights chatbot |
+| **Task Queue** | Node-Cron | Scheduled jobs (bid expiry, notifications) |
+| **Authentication** | JWT Tokens | Stateless API security |
 
 ---
 
